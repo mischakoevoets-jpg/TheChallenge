@@ -1,108 +1,384 @@
-var CAT={
-'MELK-01':{n:'Melk',e:'🥛',d:5},'BROC-02':{n:'Broccoli',e:'🥦',d:4},'KIPF-03':{n:'Kipfilet',e:'🍗',d:2},
-'YOGH-04':{n:'Yoghurt',e:'🥣',d:7},'BROD-05':{n:'Brood',e:'🍞',d:3},'TOMA-06':{n:'Tomaten',e:'🍅',d:6}
+// Test products and their demo shelf lives, keyed by the code printed in each QR code.
+const PRODUCTS = {
+  'MELK-01': { name: 'Melk', emoji: '🥛', shelfLifeDays: 5 },
+  'BROC-02': { name: 'Broccoli', emoji: '🥦', shelfLifeDays: 4 },
+  'KIPF-03': { name: 'Kipfilet', emoji: '🍗', shelfLifeDays: 2 },
+  'YOGH-04': { name: 'Yoghurt', emoji: '🥣', shelfLifeDays: 7 },
+  'BROD-05': { name: 'Brood', emoji: '🍞', shelfLifeDays: 3 },
+  'TOMA-06': { name: 'Tomaten', emoji: '🍅', shelfLifeDays: 6 }
 };
-var FACTS=[
-'Ongeveer een derde van al het voedsel dat wordt gemaakt, gaat wereldwijd verloren of wordt weggegooid.',
-'SDG 12.3: in 2030 moet de voedselverspilling per persoon in winkels en bij consumenten wereldwijd gehalveerd zijn.',
-'“Ten minste houdbaar tot” gaat over kwaliteit, niet over veiligheid. “Te gebruiken tot” wel, vooral bij vlees en vis.',
-'FEFO betekent First Expired, First Out: wat het eerst bederft, eet je het eerst. FreshFlow doet die sortering voor je.',
-'Een koelkast staat ideaal rond 4 °C en nooit warmer dan 7 °C. Daarboven bederft eten sneller.',
-'In een studentenhuis koopt vaak iedereen apart in, waardoor niemand ziet wat er al ligt. Precies dat lost FreshFlow op.'
-];
-var $=function(i){return document.getElementById(i)};
-var inv=[],stats={saved:0,waste:0},mode='add';
-function load(){try{var a=JSON.parse(localStorage.getItem('ff_inv')||'[]');if(Array.isArray(a))inv=a;var s=JSON.parse(localStorage.getItem('ff_st')||'null');if(s)stats=s}catch(e){}}
-function save(){try{localStorage.setItem('ff_inv',JSON.stringify(inv));localStorage.setItem('ff_st',JSON.stringify(stats))}catch(e){}}
-function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function left(exp){var t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(exp+'T00:00:00')-t)/864e5)}
-function say(t){$('msg').textContent=t}
-function render(){
-  inv.sort(function(a,b){return a.exp<b.exp?-1:a.exp>b.exp?1:0});
-  var h='';
-  inv.forEach(function(it){
-    var p=CAT[it.code],d=left(it.exp),c='',t;
-    if(d<0){c='b';t='Verlopen'}else if(d===0){c='w';t='Vandaag op!'}else if(d<=2){c='w';t='Nog '+d+' dag'+(d>1?'en':'')}else{t='Nog '+d+' dagen'}
-    h+='<div class="card item"><span class="e">'+p.e+'</span><div class="i"><strong>'+p.n+'</strong><small>Houdbaar tot '+it.exp.split('-').reverse().join('-')+'</small></div><span class="badge '+c+'">'+t+'</span><button data-a="eat" data-id="'+it.id+'" title="Opgegeten">✅</button><button data-a="bin" data-id="'+it.id+'" title="Weggegooid">🗑️</button></div>';
-  });
-  $('list').innerHTML=h||'<div class="card empty">Je koelkast is leeg. Scan een product om te beginnen.</div>';
-  $('sIn').textContent=inv.length;$('sSaved').textContent=stats.saved;$('sWaste').textContent=stats.waste;
-}
-function remove(id,eaten){
-  var i=inv.findIndex(function(x){return x.id===id});if(i<0)return;
-  var it=inv.splice(i,1)[0];
-  if(eaten&&left(it.exp)>=0)stats.saved++;else stats.waste++;
-  save();render();
-}
-function handle(raw){
-  var code=String(raw||'').trim().toUpperCase().replace(/^FF:/,'');
-  var p=CAT[code];
-  if(!p){say('❓ Onbekende code: '+code);return}
-  if(mode==='add'){
-    var d=new Date();d.setDate(d.getDate()+p.d);
-    inv.push({id:Date.now()+Math.random(),code:code,exp:iso(d)});
-    say('✅ '+p.e+' '+p.n+' toegevoegd');
-  }else{
-    var m=inv.filter(function(x){return x.code===code}).sort(function(a,b){return a.exp<b.exp?-1:1})[0];
-    if(!m){say('Geen '+p.n.toLowerCase()+' in de voorraad');return}
-    remove(m.id,true);say('🍽️ '+p.n+' opgegeten (oudste eerst, FEFO)');return;
-  }
-  save();render();
-}
-$('list').addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b)return;
-  remove(parseFloat(b.dataset.id),b.dataset.a==='eat');
-});
-function setMode(m){mode=m;$('mAdd').className=m==='add'?'on':'';$('mUse').className=m==='use'?'on':'';say('')}
-$('mAdd').onclick=function(){setMode('add')};$('mUse').onclick=function(){setMode('use')};
-$('manBtn').onclick=function(){handle($('manual').value);$('manual').value=''};
-$('manual').addEventListener('keydown',function(e){if(e.key==='Enter')$('manBtn').click()});
 
-var stream=null,raf=0,last='',lastT=0,det=null;
-function stop(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('vid').style.display='none';$('scanBtn').textContent='📷 Start camera'}
-function tick(){
-  var v=$('vid');
-  if(!stream)return;
-  if(v.readyState>=2){
-    var done=function(val){
-      var now=Date.now();
-      if(val&&(val!==last||now-lastT>2500)){last=val;lastT=now;handle(val)}
-    };
-    if(det){
-      det.detect(v).then(function(r){done(r[0]&&r[0].rawValue);raf=requestAnimationFrame(tick)}).catch(function(){raf=requestAnimationFrame(tick)});
+const FOOD_WASTE_FACTS = [
+  'Ongeveer een derde van al het voedsel dat wordt gemaakt, gaat wereldwijd verloren of wordt weggegooid.',
+  'SDG 12.3: in 2030 moet de voedselverspilling per persoon in winkels en bij consumenten wereldwijd gehalveerd zijn.',
+  '“Ten minste houdbaar tot” gaat over kwaliteit, niet over veiligheid. “Te gebruiken tot” wel, vooral bij vlees en vis.',
+  'FEFO betekent First Expired, First Out: wat het eerst bederft, eet je het eerst. FreshFlow doet die sortering voor je.',
+  'Een koelkast staat ideaal rond 4 °C en nooit warmer dan 7 °C. Daarboven bederft eten sneller.',
+  'In een studentenhuis koopt vaak iedereen apart in, waardoor niemand ziet wat er al ligt. Precies dat lost FreshFlow op.'
+];
+
+const INVENTORY_STORAGE_KEY = 'ff_inv';
+const STATS_STORAGE_KEY = 'ff_st';
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function getElement(id) {
+  return document.getElementById(id);
+}
+
+// Keep the stored item shape (including `exp`) stable so existing browser data still loads.
+let inventory = [];
+let stats = { saved: 0, waste: 0 };
+let scanMode = 'add';
+
+function loadSavedData() {
+  try {
+    const savedInventory = JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) || '[]');
+    if (Array.isArray(savedInventory)) {
+      inventory = savedInventory;
+    }
+
+    const savedStats = JSON.parse(localStorage.getItem(STATS_STORAGE_KEY) || 'null');
+    if (savedStats) {
+      stats = savedStats;
+    }
+  } catch (error) {
+    // Storage can be unavailable or contain invalid JSON; the in-memory defaults still work.
+  }
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(inventory));
+    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
+  } catch (error) {
+    // Storage can be unavailable (for example, in a restricted browser context).
+  }
+}
+
+function formatDateAsIso(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function daysUntilExpiry(expiryDate) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const expiry = new Date(`${expiryDate}T00:00:00`);
+  return Math.round((expiry - today) / MILLISECONDS_PER_DAY);
+}
+
+function showMessage(message) {
+  getElement('msg').textContent = message;
+}
+
+function getExpiryStatus(daysLeft) {
+  if (daysLeft < 0) {
+    return { badgeClass: 'b', label: 'Verlopen' };
+  }
+
+  if (daysLeft === 0) {
+    return { badgeClass: 'w', label: 'Vandaag op!' };
+  }
+
+  if (daysLeft <= 2) {
+    const dayLabel = daysLeft === 1 ? 'dag' : 'dagen';
+    return { badgeClass: 'w', label: `Nog ${daysLeft} ${dayLabel}` };
+  }
+
+  return { badgeClass: '', label: `Nog ${daysLeft} dagen` };
+}
+
+function renderInventory() {
+  // FEFO: sort by expiry date so the item expiring first appears at the top.
+  inventory.sort((firstItem, secondItem) => firstItem.exp.localeCompare(secondItem.exp));
+
+  const inventoryCards = inventory.map((item) => {
+    const product = PRODUCTS[item.code];
+    const daysLeft = daysUntilExpiry(item.exp);
+    const expiryStatus = getExpiryStatus(daysLeft);
+    const displayedExpiryDate = item.exp.split('-').reverse().join('-');
+
+    return `
+      <div class="card item">
+        <span class="e">${product.emoji}</span>
+        <div class="i">
+          <strong>${product.name}</strong>
+          <small>Houdbaar tot ${displayedExpiryDate}</small>
+        </div>
+        <span class="badge ${expiryStatus.badgeClass}">${expiryStatus.label}</span>
+        <button data-a="eat" data-id="${item.id}" title="Opgegeten">✅</button>
+        <button data-a="bin" data-id="${item.id}" title="Weggegooid">🗑️</button>
+      </div>
+    `;
+  });
+
+  getElement('list').innerHTML = inventoryCards.join('') ||
+    '<div class="card empty">Je koelkast is leeg. Scan een product om te beginnen.</div>';
+  getElement('sIn').textContent = inventory.length;
+  getElement('sSaved').textContent = stats.saved;
+  getElement('sWaste').textContent = stats.waste;
+}
+
+function removeInventoryItem(itemId, wasEaten) {
+  const itemIndex = inventory.findIndex((item) => item.id === itemId);
+  if (itemIndex < 0) {
+    return;
+  }
+
+  const [item] = inventory.splice(itemIndex, 1);
+  if (wasEaten && daysUntilExpiry(item.exp) >= 0) {
+    stats.saved++;
+  } else {
+    stats.waste++;
+  }
+
+  saveData();
+  renderInventory();
+}
+
+function handleScannedCode(rawCode) {
+  const productCode = String(rawCode || '').trim().toUpperCase().replace(/^FF:/, '');
+  const product = PRODUCTS[productCode];
+
+  if (!product) {
+    showMessage(`❓ Onbekende code: ${productCode}`);
+    return;
+  }
+
+  if (scanMode === 'add') {
+    const expiryDate = new Date();
+    expiryDate.setDate(expiryDate.getDate() + product.shelfLifeDays);
+
+    inventory.push({
+      id: Date.now() + Math.random(),
+      code: productCode,
+      exp: formatDateAsIso(expiryDate)
+    });
+
+    showMessage(`✅ ${product.emoji} ${product.name} toegevoegd`);
+    saveData();
+    renderInventory();
+    return;
+  }
+
+  // When using a product, remove the matching item with the nearest expiry date (FEFO).
+  const nextToExpire = inventory
+    .filter((item) => item.code === productCode)
+    .sort((firstItem, secondItem) => firstItem.exp.localeCompare(secondItem.exp))[0];
+
+  if (!nextToExpire) {
+    showMessage(`Geen ${product.name.toLowerCase()} in de voorraad`);
+    return;
+  }
+
+  removeInventoryItem(nextToExpire.id, true);
+  showMessage(`🍽️ ${product.name} opgegeten (oudste eerst, FEFO)`);
+}
+
+getElement('list').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) {
+    return;
+  }
+
+  removeInventoryItem(Number(button.dataset.id), button.dataset.a === 'eat');
+});
+
+function setScanMode(newMode) {
+  scanMode = newMode;
+  getElement('mAdd').className = newMode === 'add' ? 'on' : '';
+  getElement('mUse').className = newMode === 'use' ? 'on' : '';
+  showMessage('');
+}
+
+getElement('mAdd').onclick = () => setScanMode('add');
+getElement('mUse').onclick = () => setScanMode('use');
+
+getElement('manBtn').onclick = () => {
+  handleScannedCode(getElement('manual').value);
+  getElement('manual').value = '';
+};
+
+getElement('manual').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    getElement('manBtn').click();
+  }
+});
+
+// Camera scanner state. BarcodeDetector is preferred; jsQR is the browser fallback.
+let cameraStream = null;
+let scanAnimationFrameId = 0;
+let lastScannedValue = '';
+let lastScannedAt = 0;
+let barcodeDetector = null;
+
+function stopCamera() {
+  cancelAnimationFrame(scanAnimationFrameId);
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+  }
+
+  getElement('vid').style.display = 'none';
+  getElement('scanBtn').textContent = '📷 Start camera';
+}
+
+function processDetectedCode(value) {
+  const now = Date.now();
+  const isNewScan = value && (value !== lastScannedValue || now - lastScannedAt > 2500);
+
+  if (isNewScan) {
+    lastScannedValue = value;
+    lastScannedAt = now;
+    handleScannedCode(value);
+  }
+}
+
+function scanVideoFrame() {
+  const video = getElement('vid');
+  if (!cameraStream) {
+    return;
+  }
+
+  if (video.readyState >= 2) {
+    if (barcodeDetector) {
+      barcodeDetector.detect(video)
+        .then((results) => {
+          processDetectedCode(results[0] && results[0].rawValue);
+          scanAnimationFrameId = requestAnimationFrame(scanVideoFrame);
+        })
+        .catch(() => {
+          scanAnimationFrameId = requestAnimationFrame(scanVideoFrame);
+        });
       return;
-    }else if(window.jsQR){
-      var c=$('cv'),x=c.getContext('2d',{willReadFrequently:true});
-      c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
-      var r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
-      done(r&&r.data);
+    }
+
+    if (window.jsQR) {
+      const canvas = getElement('cv');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0);
+
+      const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+      const result = window.jsQR(imageData.data, canvas.width, canvas.height);
+      processDetectedCode(result && result.data);
     }
   }
-  raf=requestAnimationFrame(tick);
+
+  scanAnimationFrameId = requestAnimationFrame(scanVideoFrame);
 }
-$('scanBtn').onclick=function(){
-  if(stream){stop();return}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Camera niet beschikbaar. Typ de code of gebruik “Simuleer scan”.');return}
-  try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){
-    stream=s;var v=$('vid');v.srcObject=s;v.style.display='block';v.play();
-    $('scanBtn').textContent='⏹️ Stop camera';say('Houd een QR-code voor de camera…');tick();
-  }).catch(function(){say('Geen toegang tot de camera. Typ de code of gebruik “Simuleer scan”.')});
+
+getElement('scanBtn').onclick = () => {
+  if (cameraStream) {
+    stopCamera();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showMessage('Camera niet beschikbaar. Typ de code of gebruik “Simuleer scan”.');
+    return;
+  }
+
+  try {
+    if ('BarcodeDetector' in window) {
+      barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+    }
+  } catch (error) {
+    // Keep barcodeDetector null so scanVideoFrame uses jsQR when available.
+    barcodeDetector = null;
+  }
+
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then((stream) => {
+      cameraStream = stream;
+      const video = getElement('vid');
+      video.srcObject = stream;
+      video.style.display = 'block';
+      video.play();
+
+      getElement('scanBtn').textContent = '⏹️ Stop camera';
+      showMessage('Houd een QR-code voor de camera…');
+      scanVideoFrame();
+    })
+    .catch(() => {
+      showMessage('Geen toegang tot de camera. Typ de code of gebruik “Simuleer scan”.');
+    });
 };
 
-function buildQR(){
-  var h='';Object.keys(CAT).forEach(function(k){var p=CAT[k];h+='<div class="card qr"><p>'+p.e+' '+p.n+'</p><small>'+k+'</small><div class="c" id="q-'+k+'"></div><br><button data-c="'+k+'">Simuleer scan</button></div>'});
-  $('qrs').innerHTML=h;
-  Object.keys(CAT).forEach(function(k){try{if(window.QRCode)new QRCode($('q-'+k),{text:'FF:'+k,width:104,height:104})}catch(e){}});
+function buildQrCards() {
+  const productCodes = Object.keys(PRODUCTS);
+  const qrCards = productCodes.map((productCode) => {
+    const product = PRODUCTS[productCode];
+
+    return `
+      <div class="card qr">
+        <p>${product.emoji} ${product.name}</p>
+        <small>${productCode}</small>
+        <div class="c" id="q-${productCode}"></div>
+        <br>
+        <button data-c="${productCode}">Simuleer scan</button>
+      </div>
+    `;
+  });
+
+  getElement('qrs').innerHTML = qrCards.join('');
+
+  // The QR-code library is loaded by index.html; the cards remain usable without it.
+  productCodes.forEach((productCode) => {
+    try {
+      if (window.QRCode) {
+        new window.QRCode(getElement(`q-${productCode}`), {
+          text: `FF:${productCode}`,
+          width: 104,
+          height: 104
+        });
+      }
+    } catch (error) {
+      // QR generation is optional; the simulated-scan buttons still work.
+    }
+  });
 }
-$('qrs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)handle(b.dataset.c)});
 
-$('temp').oninput=function(){
-  var t=parseFloat(this.value),b=$('tb');$('tv').textContent=t;
-  if(t<=5){b.textContent='Prima';b.className='badge'}else if(t<=7){b.textContent='Let op: te warm';b.className='badge w'}else{b.textContent='Alarm: eten bederft sneller';b.className='badge b'}
+getElement('qrs').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) {
+    handleScannedCode(button.dataset.c);
+  }
+});
+
+getElement('temp').oninput = function () {
+  const temperature = parseFloat(this.value);
+  const temperatureBadge = getElement('tb');
+  getElement('tv').textContent = temperature;
+
+  if (temperature <= 5) {
+    temperatureBadge.textContent = 'Prima';
+    temperatureBadge.className = 'badge';
+  } else if (temperature <= 7) {
+    temperatureBadge.textContent = 'Let op: te warm';
+    temperatureBadge.className = 'badge w';
+  } else {
+    temperatureBadge.textContent = 'Alarm: eten bederft sneller';
+    temperatureBadge.className = 'badge b';
+  }
 };
-var fi=Math.floor(Math.random()*FACTS.length);
-function fact(){$('fact').textContent=FACTS[fi];fi=(fi+1)%FACTS.length}
-$('nextFact').onclick=fact;
 
-load();render();buildQR();fact();
+let nextFoodWasteFactIndex = Math.floor(Math.random() * FOOD_WASTE_FACTS.length);
+
+function showNextFoodWasteFact() {
+  getElement('fact').textContent = FOOD_WASTE_FACTS[nextFoodWasteFactIndex];
+  nextFoodWasteFactIndex = (nextFoodWasteFactIndex + 1) % FOOD_WASTE_FACTS.length;
+}
+
+getElement('nextFact').onclick = showNextFoodWasteFact;
+
+loadSavedData();
+renderInventory();
+buildQrCards();
+showNextFoodWasteFact();
