@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>FreshFlow – minder voedselverspilling in je studentenhuis</title>
+<meta name="claude:search" content="FreshFlow is een studentenwebapp tegen voedselverspilling. Scan de QR-code van een product om het aan de voorraad toe te voegen of als opgegeten te markeren; de lijst staat op houdbaarheid (FEFO). Frisse groene look, met weetjes over The Challenge en SDG 3 en 12.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="w">
+<header><div class="logo">Fresh<span>Flow</span> 🥬</div></header>
+
+<div class="hero">
+<h1>Gooi minder weg.<br>Eet slimmer in je studentenhuis.</h1>
+<p class="lead">Scan de QR-code van je boodschappen, zie in één oogopslag wat het eerst op moet en laat een sensor in de koelkast meekijken. Gemaakt voor studenten, door studenten.</p>
+<div class="tags"><span>SDG 3 · Goede gezondheid</span><span>SDG 12 · Verantwoorde consumptie</span><span>FEFO+</span></div>
+</div>
+
+<section>
+<h2>Zo werkt het</h2>
+<div class="grid">
+<div class="card step"><b>1</b><br><strong>Scan bij het inruimen</strong><p>Elk product heeft een QR-code. Scan hem en de houdbaarheid staat direct in de voorraad.</p></div>
+<div class="card step"><b>2</b><br><strong>FEFO+ sorteert voor je</strong><p>Wat het eerst bederft, staat bovenaan. Zo weet iedereen in huis wat nu op moet.</p></div>
+<div class="card step"><b>3</b><br><strong>Sensor houdt de koelkast in de gaten</strong><p>Temperatuur en luchtvochtigheid worden gemeten, zodat je gewaarschuwd wordt voordat eten bederft.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Scanner</h2>
+<div class="card">
+<div class="seg" id="modes">
+<button id="mAdd" class="on">➕ Toevoegen aan voorraad</button>
+<button id="mUse">🍽️ Opgegeten / gebruikt</button>
+</div>
+<video id="vid" playsinline muted></video>
+<canvas id="cv" hidden></canvas>
+<div class="row">
+<button class="p" id="scanBtn">📷 Start camera</button>
+<input type="text" id="manual" placeholder="Of typ een code, bv. MELK-01" aria-label="Productcode">
+<button id="manBtn">OK</button>
+</div>
+<div id="msg" role="status"></div>
+</div>
+</section>
+
+<section>
+<h2>Onze koelkast</h2>
+<div class="stats">
+<div class="card stat"><b id="sIn">0</b><small>in voorraad</small></div>
+<div class="card stat"><b id="sSaved">0</b><small>op tijd opgegeten</small></div>
+<div class="card stat bad"><b id="sWaste">0</b><small>weggegooid</small></div>
+</div>
+<div id="list"></div>
+</section>
+
+<section>
+<h2>Testproducten met QR-code</h2>
+<p class="lead">Scan deze codes met de camera hierboven (bijvoorbeeld vanaf een tweede scherm), of tik op “Simuleer scan”.</p>
+<div class="grid" id="qrs"></div>
+</section>
+
+<section>
+<h2>Koelkastsensor (demo)</h2>
+<div class="card sens">
+<strong>Temperatuur: <span id="tv">4</span> °C</strong>
+<input type="range" id="temp" min="0" max="12" step="0.5" value="4" aria-label="Temperatuur">
+<span class="badge" id="tb">Prima</span>
+</div>
+</section>
+
+<section>
+<h2>Weetje over The Challenge</h2>
+<div class="card">
+<p class="fact" id="fact"></p>
+<button class="p" id="nextFact">🎲 Nog een weetje</button>
+</div>
+</section>
+
+<footer>FreshFlow · The Challenge · Haagse Hogeschool</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
