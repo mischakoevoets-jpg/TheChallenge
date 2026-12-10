@@ -1,4 +1,7 @@
-// Test products and their demo shelf lives, keyed by the code printed in each QR code.
+// BEGIN AI-GENERATED CODE
+// FreshFlow inventory, QR scanning, temperature demo, and food-waste facts.
+
+// Product definitions and educational content.
 const PRODUCTS = {
   'MELK-01': { name: 'Melk', emoji: '🥛', shelfLifeDays: 5 },
   'BROC-02': { name: 'Broccoli', emoji: '🥦', shelfLifeDays: 4 },
@@ -21,11 +24,33 @@ const INVENTORY_STORAGE_KEY = 'ff_inv';
 const STATS_STORAGE_KEY = 'ff_st';
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
-function getElement(id) {
-  return document.getElementById(id);
+function getElement(elementId) {
+  return document.getElementById(elementId);
 }
 
-// Keep the stored item shape (including `exp`) stable so existing browser data still loads.
+// Resolve page elements once while keeping the HTML's existing IDs unchanged.
+const elements = {
+  message: getElement('msg'),
+  inventoryList: getElement('list'),
+  inventoryCount: getElement('sIn'),
+  savedCount: getElement('sSaved'),
+  wastedCount: getElement('sWaste'),
+  addModeButton: getElement('mAdd'),
+  useModeButton: getElement('mUse'),
+  manualCodeInput: getElement('manual'),
+  manualScanButton: getElement('manBtn'),
+  video: getElement('vid'),
+  cameraButton: getElement('scanBtn'),
+  scanCanvas: getElement('cv'),
+  qrCards: getElement('qrs'),
+  temperatureInput: getElement('temp'),
+  temperatureValue: getElement('tv'),
+  temperatureBadge: getElement('tb'),
+  foodWasteFact: getElement('fact'),
+  nextFactButton: getElement('nextFact')
+};
+
+// Keep the stored item shape (including `exp`) stable for existing browser data.
 let inventory = [];
 let stats = { saved: 0, waste: 0 };
 let scanMode = 'add';
@@ -43,6 +68,7 @@ function loadSavedData() {
     }
   } catch (error) {
     // Storage can be unavailable or contain invalid JSON; the in-memory defaults still work.
+    console.warn('Unable to load saved FreshFlow data.', error);
   }
 }
 
@@ -52,6 +78,7 @@ function saveData() {
     localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
   } catch (error) {
     // Storage can be unavailable (for example, in a restricted browser context).
+    console.warn('Unable to save FreshFlow data.', error);
   }
 }
 
@@ -72,7 +99,7 @@ function daysUntilExpiry(expiryDate) {
 }
 
 function showMessage(message) {
-  getElement('msg').textContent = message;
+  elements.message.textContent = message;
 }
 
 function getExpiryStatus(daysLeft) {
@@ -116,11 +143,11 @@ function renderInventory() {
     `;
   });
 
-  getElement('list').innerHTML = inventoryCards.join('') ||
+  elements.inventoryList.innerHTML = inventoryCards.join('') ||
     '<div class="card empty">Je koelkast is leeg. Scan een product om te beginnen.</div>';
-  getElement('sIn').textContent = inventory.length;
-  getElement('sSaved').textContent = stats.saved;
-  getElement('sWaste').textContent = stats.waste;
+  elements.inventoryCount.textContent = inventory.length;
+  elements.savedCount.textContent = stats.saved;
+  elements.wastedCount.textContent = stats.waste;
 }
 
 function removeInventoryItem(itemId, wasEaten) {
@@ -179,7 +206,7 @@ function handleScannedCode(rawCode) {
   showMessage(`🍽️ ${product.name} opgegeten (oudste eerst, FEFO)`);
 }
 
-getElement('list').addEventListener('click', (event) => {
+elements.inventoryList.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) {
     return;
@@ -190,26 +217,26 @@ getElement('list').addEventListener('click', (event) => {
 
 function setScanMode(newMode) {
   scanMode = newMode;
-  getElement('mAdd').className = newMode === 'add' ? 'on' : '';
-  getElement('mUse').className = newMode === 'use' ? 'on' : '';
+  elements.addModeButton.className = newMode === 'add' ? 'on' : '';
+  elements.useModeButton.className = newMode === 'use' ? 'on' : '';
   showMessage('');
 }
 
-getElement('mAdd').onclick = () => setScanMode('add');
-getElement('mUse').onclick = () => setScanMode('use');
+elements.addModeButton.onclick = () => setScanMode('add');
+elements.useModeButton.onclick = () => setScanMode('use');
 
-getElement('manBtn').onclick = () => {
-  handleScannedCode(getElement('manual').value);
-  getElement('manual').value = '';
+elements.manualScanButton.onclick = () => {
+  handleScannedCode(elements.manualCodeInput.value);
+  elements.manualCodeInput.value = '';
 };
 
-getElement('manual').addEventListener('keydown', (event) => {
+elements.manualCodeInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
-    getElement('manBtn').click();
+    elements.manualScanButton.click();
   }
 });
 
-// Camera scanner state. BarcodeDetector is preferred; jsQR is the browser fallback.
+// Camera scanning prefers the browser BarcodeDetector API, then falls back to jsQR.
 let cameraStream = null;
 let scanAnimationFrameId = 0;
 let lastScannedValue = '';
@@ -224,8 +251,8 @@ function stopCamera() {
     cameraStream = null;
   }
 
-  getElement('vid').style.display = 'none';
-  getElement('scanBtn').textContent = '📷 Start camera';
+  elements.video.style.display = 'none';
+  elements.cameraButton.textContent = '📷 Start camera';
 }
 
 function processDetectedCode(value) {
@@ -240,7 +267,7 @@ function processDetectedCode(value) {
 }
 
 function scanVideoFrame() {
-  const video = getElement('vid');
+  const video = elements.video;
   if (!cameraStream) {
     return;
   }
@@ -259,7 +286,7 @@ function scanVideoFrame() {
     }
 
     if (window.jsQR) {
-      const canvas = getElement('cv');
+      const canvas = elements.scanCanvas;
       const context = canvas.getContext('2d', { willReadFrequently: true });
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
@@ -274,7 +301,7 @@ function scanVideoFrame() {
   scanAnimationFrameId = requestAnimationFrame(scanVideoFrame);
 }
 
-getElement('scanBtn').onclick = () => {
+elements.cameraButton.onclick = () => {
   if (cameraStream) {
     stopCamera();
     return;
@@ -297,12 +324,12 @@ getElement('scanBtn').onclick = () => {
   navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
     .then((stream) => {
       cameraStream = stream;
-      const video = getElement('vid');
+      const video = elements.video;
       video.srcObject = stream;
       video.style.display = 'block';
       video.play();
 
-      getElement('scanBtn').textContent = '⏹️ Stop camera';
+      elements.cameraButton.textContent = '⏹️ Stop camera';
       showMessage('Houd een QR-code voor de camera…');
       scanVideoFrame();
     })
@@ -327,7 +354,7 @@ function buildQrCards() {
     `;
   });
 
-  getElement('qrs').innerHTML = qrCards.join('');
+  elements.qrCards.innerHTML = qrCards.join('');
 
   // The QR-code library is loaded by index.html; the cards remain usable without it.
   productCodes.forEach((productCode) => {
@@ -345,17 +372,17 @@ function buildQrCards() {
   });
 }
 
-getElement('qrs').addEventListener('click', (event) => {
+elements.qrCards.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (button) {
     handleScannedCode(button.dataset.c);
   }
 });
 
-getElement('temp').oninput = function () {
-  const temperature = parseFloat(this.value);
-  const temperatureBadge = getElement('tb');
-  getElement('tv').textContent = temperature;
+elements.temperatureInput.oninput = (event) => {
+  const temperature = parseFloat(event.currentTarget.value);
+  const temperatureBadge = elements.temperatureBadge;
+  elements.temperatureValue.textContent = temperature;
 
   if (temperature <= 5) {
     temperatureBadge.textContent = 'Prima';
@@ -372,13 +399,15 @@ getElement('temp').oninput = function () {
 let nextFoodWasteFactIndex = Math.floor(Math.random() * FOOD_WASTE_FACTS.length);
 
 function showNextFoodWasteFact() {
-  getElement('fact').textContent = FOOD_WASTE_FACTS[nextFoodWasteFactIndex];
+  elements.foodWasteFact.textContent = FOOD_WASTE_FACTS[nextFoodWasteFactIndex];
   nextFoodWasteFactIndex = (nextFoodWasteFactIndex + 1) % FOOD_WASTE_FACTS.length;
 }
 
-getElement('nextFact').onclick = showNextFoodWasteFact;
+elements.nextFactButton.onclick = showNextFoodWasteFact;
 
 loadSavedData();
 renderInventory();
 buildQrCards();
 showNextFoodWasteFact();
+
+// END AI-GENERATED CODE

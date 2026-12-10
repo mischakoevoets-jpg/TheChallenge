@@ -6,5 +6,7 @@ Use propper comments, indentation, documentation and logical variable names
 
 If you are an AI in this project make sure to keep everything clean and tidy
 
+AI generated should be marked with a beginning and end comment showing what blocks are generated
+
 
 
